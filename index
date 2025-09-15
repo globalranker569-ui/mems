@@ -1,0 +1,199 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Download, Upload, Type } from "lucide-react";
+
+const MemeGenerator = () => {
+  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const [topText, setTopText] = useState('');
+  const [bottomText, setBottomText] = useState('');
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setUploadedImage(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  useEffect(() => {
+    if (uploadedImage && canvasRef.current) {
+      const canvas = canvasRef.current;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const img = new Image();
+      img.onload = () => {
+        // Set canvas dimensions to match image
+        canvas.width = img.width;
+        canvas.height = img.height;
+        
+        // Draw image on canvas
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+        
+        // Configure text style
+        ctx.fillStyle = 'white';
+        ctx.strokeStyle = 'black';
+        ctx.lineWidth = 3;
+        ctx.textAlign = 'center';
+        ctx.font = '48px Impact';
+        
+        // Draw top text
+        if (topText) {
+          ctx.fillText(topText.toUpperCase(), canvas.width / 2, 60);
+          ctx.strokeText(topText.toUpperCase(), canvas.width / 2, 60);
+        }
+        
+        // Draw bottom text
+        if (bottomText) {
+          ctx.fillText(bottomText.toUpperCase(), canvas.width / 2, canvas.height - 30);
+          ctx.strokeText(bottomText.toUpperCase(), canvas.width / 2, canvas.height - 30);
+        }
+      };
+      img.src = uploadedImage;
+    }
+  }, [uploadedImage, topText, bottomText]);
+
+  const downloadMeme = () => {
+    if (canvasRef.current) {
+      const link = document.createElement('a');
+      link.download = 'meme.png';
+      link.href = canvasRef.current.toDataURL('image/png');
+      link.click();
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background p-4">
+      <div className="max-w-6xl mx-auto">
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="text-3xl font-bold text-center">
+              Meme Generator
+            </CardTitle>
+            <CardDescription className="text-center">
+              Upload an image, add your text, and download your custom meme
+            </CardDescription>
+          </CardHeader>
+        </Card>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Left Column - Controls */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Create Your Meme</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Image Upload */}
+              <div className="space-y-2">
+                <Label htmlFor="image-upload" className="flex items-center gap-2">
+                  <Upload className="w-4 h-4" />
+                  Upload Image
+                </Label>
+                <Input
+                  id="image-upload"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  className="cursor-pointer"
+                />
+              </div>
+
+              {/* Text Inputs */}
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="top-text" className="flex items-center gap-2">
+                    <Type className="w-4 h-4" />
+                    Top Text
+                  </Label>
+                  <Input
+                    id="top-text"
+                    placeholder="Enter top text..."
+                    value={topText}
+                    onChange={(e) => setTopText(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="bottom-text" className="flex items-center gap-2">
+                    <Type className="w-4 h-4" />
+                    Bottom Text
+                  </Label>
+                  <Input
+                    id="bottom-text"
+                    placeholder="Enter bottom text..."
+                    value={bottomText}
+                    onChange={(e) => setBottomText(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Download Button */}
+              <Button
+                onClick={downloadMeme}
+                disabled={!uploadedImage}
+                className="w-full"
+              >
+                <Download className="w-4 h-4 mr-2" />
+                Download Meme
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Right Column - Preview */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Preview</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {uploadedImage ? (
+                <div className="flex justify-center">
+                  <canvas
+                    ref={canvasRef}
+                    className="max-w-full h-auto border rounded-lg"
+                    style={{ maxHeight: '500px' }}
+                  />
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed border-muted rounded-lg text-center">
+                  <img 
+                    src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/4bcb3b91-37e5-4e63-845a-ff71b34ed132.png" 
+                    alt="Placeholder for meme preview - upload an image to see your meme here" 
+                    className="mb-4 rounded-lg opacity-50"
+                  />
+                  <p className="text-muted-foreground">
+                    Upload an image to see your meme preview
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Instructions */}
+        <Card className="mt-8">
+          <CardHeader>
+            <CardTitle>How to Use</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ol className="list-decimal list-inside space-y-2 text-muted-foreground">
+              <li>Upload an image using the file input</li>
+              <li>Add your top and bottom text in the input fields</li>
+              <li>See your meme update in real-time in the preview area</li>
+              <li>Click the download button to save your meme as a PNG file</li>
+            </ol>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+export default MemeGenerator;
